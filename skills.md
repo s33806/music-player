@@ -9,7 +9,7 @@ description: 使用已打包的 XF Music Player 进行 IIFE/ESM 按需接入、�
 
 本指南面向已经取得播放器发布包的使用者和代码助手，适用于普通 HTML 页面、前端应用及 SPA 的接入。所有操作围绕已打包的 JavaScript、公开 API 和业务页面完成，不需要播放器开发工程。
 
-- 当前对应版本：`1.0.8`，以同目录 `package.json` 为准。
+- 当前对应版本：`1.0.9`，以同目录 `package.json` 为准。
 - 使用 Web Components、Shadow DOM 和 HTML5 Audio；界面及音频管理依赖已包含在 JavaScript 产物中，普通 script 接入无需单独加载 Lit、Zustand 或 Howler。
 - 同一页面只保留一个活跃播放器。HTML 标签自动接入和 JavaScript 实例接入选择一种，不重复加载主脚本或创建实例。
 - 参数与完整用法见[中文 README](./README.md)、[英文 README](./README.en.md)、[按需加载指南](./ESM-GUIDE.md)和[公开类型声明](./index.d.ts)。本文描述的是发布包功能，不是播放器源码开发流程。
@@ -73,7 +73,16 @@ description: 使用已打包的 XF Music Player 进行 IIFE/ESM 按需接入、�
     └── chunks/              # 同次发布的全部配套分块
 ```
 
-- 如果业务页面和发布包分开存放，调整脚本 URL 与模块入口 URL，让它们对应真实的托管位置；不要把本地磁盘路径直接写进浏览器 `src`。
+先确认**浏览器能访问的发布包根 URL**，而不是磁盘目录名。下表假设页面没有额外的 `<base>`；歌词、主题等模块和入口使用同一前缀。
+
+| 页面及资源实际布局 | IIFE 脚本地址 | 浏览器 ESM 导入地址 |
+| --- | --- | --- |
+| 页面和入口都在同一目录（第 3.1–3.4 节的 HTML 示例） | `./music-player.min.js` | `./music-player.esm.js`、`./modules/lyrics.js` |
+| 站点将完整发布包托管在 `/player/`，页面可能在任意路由 | `/player/music-player.min.js` | `/player/music-player.esm.js`、`/player/modules/lyrics.js` |
+| 站点挂载在 `/blog/` 下，包位于该站点的 `player/` | `/blog/player/music-player.min.js` | `/blog/player/music-player.esm.js`、`/blog/player/modules/lyrics.js` |
+
+例如，框架把静态目录映射到站点根时，磁盘上的 `public/player/music-player.min.js` 对应网页上的 `/player/music-player.min.js`，不是 `/public/player/…`。只有服务器真的把包放在某个目录下，才使用那个前缀。位于不同层级的页面使用相同的相对地址，可能会请求不同的文件。
+
 - HTML 中的相对脚本 URL、内联模块的相对导入以页面 base URL 为准，受 `<base href>` 影响；独立 `.js` 文件中的相对导入以该模块文件的 URL 为准。
 - `/audio/example.mp3`、`/img/half.jpg`、`/api/music/playlist` 是站点根路径的业务资源占位，不是随包文件。若站点部署在子路径，按实际业务资源位置同步修改。
 - ESM 入口与完整 `modules/` 来自同一版本；不要只移动入口、手工修改哈希文件名，或混用不同版本。
@@ -155,7 +164,7 @@ test -f "$PLAYER_PACKAGE_DIR/package.json" && npm install --install-links "$PLAY
 
 预期：业务依赖能解析 `xf-music-player` 及其模块子路径。已安装时沿用当前安装方式；若从 npm 仓库安装，先确认目标版本已发布，再固定版本和锁文件。本指南不把本地版本号视为远程已发布证明。
 
-在浏览器客户端入口中使用：静态 `import` 放在模块顶层，SPA 将实例创建放在挂载生命周期中；`songs` 使用第 3.2 节的完整歌单。下面展示普通客户端模块的结构，Vue 完整示例见按需加载指南：
+在浏览器客户端入口中使用：静态 `import` 放在模块顶层，SPA 将实例创建放在挂载生命周期中。下面展示普通客户端模块的结构，Vue 完整示例见按需加载指南：
 
 ```js
 import MusicPlayer from 'xf-music-player'
@@ -163,6 +172,10 @@ import 'xf-music-player/modules/lyrics'
 import 'xf-music-player/modules/themes'
 // 需要可视化时，在创建实例前加上：
 // import 'xf-music-player/modules/visualizer'
+
+// 把 src 换成业务提供的有效音源；可以继续添加第 3.2 节的歌单字段。
+const songs = [{ id: 'demo-1', title: '示例歌曲', src: '/audio/example.mp3',
+  artist: '示例歌手', lyrics: '[00:00.00]第一行歌词\n[00:05.00]第二行歌词' }]
 
 let player = new MusicPlayer({
   language: 'zh',
@@ -179,7 +192,7 @@ let player = new MusicPlayer({
 })
 ```
 
-这里的 `MusicPlayer`、`songs`、`player` 与后文控制片段放在同一模块作用域；不要再加载 IIFE 或另建第二个实例。默认导出与 `{ MusicPlayer }` 命名导出是同一个构造器。只需基础控件时，删除歌词、主题等可选导入；不依赖预设主题配色。
+选歌和播放：用 `player.setPlaylist(songs, 0)` 替换歌单，在用户点击按钮后调用 `player.play()`。这些控制代码要能访问上面创建的 `player`；不要再加载 IIFE 或另建第二个实例。默认导出与 `{ MusicPlayer }` 命名导出是同一个构造器。只需基础控件时，删除歌词、主题等可选导入；不依赖预设主题配色。
 
 ### 3.4 浏览器 ESM：不使用 npm 的静态页面
 
@@ -295,7 +308,7 @@ player.setConfig({
 - 歌词支持 LRC 字符串，也支持声明中的 `LyricItem[]`；底部歌词、全屏歌词和点选歌词跳转按当前播放状态工作。
 - 内置主题名称可通过 `player.ThemeArray` 查看；能读到名称不表示 ESM 主题样式已经导入。自定义样式使用公开的 `customThemeName`、`customThemeStyle` 参数，不用修改压缩包。
 - 多彩歌词单独开启时，背景采用封面取色生成的半透明颜色；同时开启可视化时，背景跟随主题。
-- `audioVisualizer` 默认关闭，相关模块已导入并开启配置后显示实际音频波形及歌词音频背景。跨域音源需要允许当前站点的 CORS 响应；跨域封面取色也需要相应权限，否则回退主题背景。
+- `audioVisualizer` 默认关闭，相关模块已导入并开启配置后显示实际音频波形及歌词音频背景。跨域音源的实时分析需要允许当前站点的 CORS 响应。开启可视化并手动播放时，跨域音源加载错误（2 / 4）会触发一次不带可视化的原生重试，不更改全局配置；跨域封面取色也需要相应权限，否则回退主题背景。
 - iOS / iPadOS 音量由系统控制，操作音量控件会显示中英文提示；使用设备音量键或控制中心调节。
 
 ## 5. 播放控制与实例生命周期
@@ -336,7 +349,7 @@ async function recreatePlayer() {
 }
 ```
 
-业务方应串行处理重建，避免并发调用；SPA 切页后取消过期初始化，并始终保存新实例引用。`mount()` 用于挂载已有元素，不用于复活已销毁的实例。页面卸载时同时释放业务侧订阅、定时器和引用。
+业务方应串行处理重建，避免并发调用；SPA 切页后取消过期初始化，并始终保存新实例引用。`mount()` 用于挂载已有元素，不用于复活已销毁的实例。页面卸载时同时释放业务侧订阅、定时器和引用。 销毁后的旧控制器不会把播放、暂停或替换歌单操作转发给新实例；它的 `configState` 是共享状态入口，不是独立快照。始终通过当前实例操作播放器。
 
 ## 6. 本地音频文件读取
 

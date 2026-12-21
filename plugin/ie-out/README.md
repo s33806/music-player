@@ -15,8 +15,10 @@
 如果检测不通过，会直接跳转到：
 
 ```txt
-https://support.dmeng.net/upgrade-your-browser.html?referrer=当前页面地址
+https://support.dmeng.net/upgrade-your-browser.html?referrer=当前网站来源
 ```
+
+HTTP(S) 页面只传协议与主机（含端口），不传路径、查询参数或片段。
 
 ## 引入方式
 
@@ -38,4 +40,4 @@ https://support.dmeng.net/upgrade-your-browser.html?referrer=当前页面地址
 
 - 该插件只负责兼容检测和跳转，不会为旧浏览器注入 polyfill。
 - 新版播放器依赖 Lit、Web Components 和 HTML5 Audio，不建议尝试兼容 IE。
-- 如果业务需要继续使用旧版播放器，请使用旧版源码目录 `xf-MusicPlayer-master` 或兼容产物 `old-music-player.min.js`。
+- `old-music-player.min.js` 只适配旧版标签和配置，底层仍加载新版播放器；它不是 IE 播放器。

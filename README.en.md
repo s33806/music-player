@@ -6,7 +6,7 @@
 
 An HTML5 music player built with Web Components. Add it to a plain HTML page with one `<script>`, or import its ESM entry in a Vue, React, or other frontend project. Shadow DOM isolates the player's styles.
 
-Current version: `1.0.8`.
+Current version: `1.0.9`.
 
 [Website](https://musicplayer.xfyun.club) · [Documentation](https://musicplayer.xfyun.club/en/docs/) · [Live debugger](https://musicplayer.xfyun.club/en/debug/) · [GitHub](https://github.com/s33806/music-player) · [Gitee](https://gitee.com/xfwlclub/xf-MusicPlayer/)
 
@@ -105,7 +105,7 @@ player.setConfig({
 
 - `audioVisualizer` is off by default. When enabled, the waveform acts as a seek bar and the lyric area also displays audio-frequency bars.
 - With colorful lyrics alone, the background uses a translucent RGBA color sampled from the cover. When visualization is also enabled, the lyric background follows the theme.
-- Cross-origin audio needs CORS headers permitting the host page when visualization is enabled. If the audio server does not allow CORS, turn visualization off to use the ordinary playback path.
+- Live waveforms for cross-origin audio require CORS headers allowing the host page. If a cross-origin track fails to load (media error 2 or 4) after you press play with visualization enabled, the player retries that track once without visualization. Your settings stay unchanged.
 - If cross-origin artwork does not permit pixel access, cover-color sampling falls back to the default theme background.
 
 ### Connect your own music API
@@ -206,21 +206,11 @@ async function recreatePlayer() {
 
 Replace the destroyed controller with a new instance. `mount()` attaches an existing element; it does not recreate a destroyed player. SPA integrations should also invalidate initialization tasks belonging to departed routes so rapid navigation does not create duplicate players.
 
-## Current release · 1.0.8
+## Current release · 1.0.9
 
-- **Modular ESM:** the default entry loads only the playback core. Select lyrics, preset themes, and visualization with static imports of `modules/lyrics`, `modules/themes`, and `modules/visualizer`.
-- **Lazy metadata parsing:** the root `readAudioMetadata` / `readAudioFile` APIs load the parser on the first file-parsing call and reuse it afterward. Ordinary URL playlists do not load it. The independent static `modules/metadata` entry loads with its import instead.
-- **Less initial loading:** unselected optional features stay out of the base dependency graph. Savings depend on the selected features and application build; no fixed percentage is implied.
-
-Existing npm / ESM users must import the required features and explicitly create an instance. Visualization requires both its module and `audioVisualizer: true`. The ordinary `music-player.min.js` integration remains a complete single file. See the [production guide](./ESM-GUIDE.md) for examples and deployment of the complete `modules/chunks/` directory.
-
-### Improvements carried forward from 1.0.7
-
-- **Lifecycle fixes:** clean up old subscriptions, audio, and interaction tasks; prevent stale controllers and callbacks from affecting replacement instances; stop reporting normal request cancellation as an error.
-- **Audio routing fix:** prevent silent playback caused by reusing a media element that remains bound to Web Audio after visualization is disabled.
-- **Rendering compatibility:** build IIFE/ESM for ES2020, transforming dependency class fields and logical assignment. Failed, timed-out, or empty initial cloud playlists leave a visible player and an error notice, without repeating the failed request on first mount.
-- **Interaction and resource improvements:** reduce repeated playlist calculations, pause offscreen loading animations, coalesce drag updates, fix idle scrolling loops and extra waveform frame drops, and use Howler core to omit unused features.
-- **iOS volume notice:** tapping the volume control explains device volume buttons or Control Center in Chinese/English, with repeated notices rate-limited. Other playback controls keep their existing behavior.
+- **Cover art:** Fixed a blank or stale player cover after quick track changes, even when the playlist showed the correct artwork. If the full image fails to load, the player tries the playlist thumbnail first.
+- **Android playback:** The player no longer blocks playback based on the browser brand. With visualization enabled, it connects the audio analyser only when Web Audio is running, reducing the risk of silent playback.
+- **Cross-origin audio:** When visualization is on and a cross-origin track fails to load before playback starts (media error 2 or 4), the player retries once using native audio. Volume and mute state are preserved, and visualization settings for later tracks stay unchanged.
 
 ## Usage notes
 

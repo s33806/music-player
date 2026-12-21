@@ -9,15 +9,9 @@
    * @returns {boolean} 已经位于升级提示页时返回 true。
    */
   function isUpgradePage() {
-    var href = '';
-
-    try {
-      href = window.location && window.location.href ? String(window.location.href) : '';
-    } catch (error) {
-      href = '';
-    }
-
-    return href.indexOf('support.dmeng.net/upgrade-your-browser.html') !== -1;
+    var location = window.location;
+    return location && location.hostname === 'support.dmeng.net' &&
+      location.pathname === '/upgrade-your-browser.html';
   }
 
   /**
@@ -68,18 +62,12 @@
    * 跳转到浏览器升级提示页。
    */
   function redirectToUpgradePage() {
-    var currentUrl = '';
-    var targetUrl = '';
-
     if (isUpgradePage()) return;
 
-    try {
-      currentUrl = window.location && window.location.href ? String(window.location.href) : '';
-    } catch (error) {
-      currentUrl = '';
-    }
-
-    targetUrl = UPGRADE_URL + encodeURIComponent(currentUrl);
+    // 升级提示页只需要来源，不传页面地址中的业务数据。
+    var location = window.location;
+    var origin = location && /^https?:$/.test(location.protocol) ? location.protocol + '//' + location.host : '';
+    var targetUrl = UPGRADE_URL + encodeURIComponent(origin);
 
     try {
       if (window.location && typeof window.location.replace === 'function') {

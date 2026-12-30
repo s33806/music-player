@@ -6,7 +6,7 @@
 
 An HTML5 music player built with Web Components. Add it to a plain HTML page with one `<script>`, or import its ESM entry in a Vue, React, or other frontend project. Shadow DOM isolates the player's styles.
 
-Current version: `1.0.9`.
+Current version: `1.1.0`.
 
 [Website](https://musicplayer.xfyun.club) · [Documentation](https://musicplayer.xfyun.club/en/docs/) · [Live debugger](https://musicplayer.xfyun.club/en/debug/) · [GitHub](https://github.com/s33806/music-player) · [Gitee](https://gitee.com/xfwlclub/xf-MusicPlayer/)
 
@@ -206,11 +206,11 @@ async function recreatePlayer() {
 
 Replace the destroyed controller with a new instance. `mount()` attaches an existing element; it does not recreate a destroyed player. SPA integrations should also invalidate initialization tasks belonging to departed routes so rapid navigation does not create duplicate players.
 
-## Current release · 1.0.9
+## Current release · 1.1.0
 
-- **Cover art:** Fixed a blank or stale player cover after quick track changes, even when the playlist showed the correct artwork. If the full image fails to load, the player tries the playlist thumbnail first.
-- **Android playback:** The player no longer blocks playback based on the browser brand. With visualization enabled, it connects the audio analyser only when Web Audio is running, reducing the risk of silent playback.
-- **Cross-origin audio:** When visualization is on and a cross-origin track fails to load before playback starts (media error 2 or 4), the player retries once using native audio. Volume and mute state are preserved, and visualization settings for later tracks stay unchanged.
+- The current line fills from left to right in the bottom bar and full-screen view. The highlight follows playback through pauses, seeks and track changes. It uses the theme color or each line’s color when colorful lyrics are enabled.
+- Supply timestamped LRC to enable the effect. Timing uses the interval between lines and the track duration for the last line. With reduced motion enabled, the player highlights the whole line.
+- With both visualization and colorful lyrics enabled, the waveform stays behind the text on a theme-tinted background. Seeking immediately after switching visualization keeps playback and lyrics in sync.
 
 ## Usage notes
 
@@ -339,6 +339,5 @@ The manual modules have stable entry names. Use a complete pinned version direct
 - Keep the complete npm distribution, let the application's Vite, Webpack, or Rollup build handle modules and dynamic imports, and deploy its complete output. For direct HTML hosting, upload `music-player.esm.js` and the complete `modules/` directory (including `modules/chunks/`) with their relative paths intact; uploading the entry alone causes loading failures. Deploying all chunks does not make the browser download them all at once; imports and feature calls still determine which files are requested.
 - Pin the npm version or use versioned static directories. Upload and verify the complete new directory before switching to it; retain previously deployed `esm-chunks/` with the complete old release until its cached entries have expired. New packages do not include that legacy directory.
 - Roll back the ESM entry and all matching chunks together. Do not mix files from different builds. Cross-origin static hosting requires the correct JavaScript MIME type, CORS headers, and CSP configuration.
-- In the source repository, `pnpm build` creates the complete distribution. With an existing complete `dist/`, `pnpm build:esm` updates only ESM and its chunks, preserving the IIFE file. Builds do not automatically publish to npm or production hosting.
 
 [返回简体中文文档 →](./README.md)
